@@ -1,5 +1,6 @@
 package com.campusconnect.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.*;
@@ -39,6 +40,9 @@ public class Application {
     // Skill match score computed at application time (0–100)
     private Integer skillMatchScore;
 
+    // Internal recruiter notes — excluded from raw Application JSON so students never see them.
+    // Recruiters receive notes explicitly via ApplicationDetailsDTO.
+    @JsonIgnore
     @Column(columnDefinition = "TEXT")
     private String recruiterNotes;
 

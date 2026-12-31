@@ -1,5 +1,6 @@
 package com.campusconnect.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.*;
@@ -53,7 +54,8 @@ public class StudentProfile {
     @Column(length = 255)
     private String portfolioUrl;
 
-    // Resume stored as relative path; file stored in uploads/resumes/
+    // Resume stored as relative/absolute path on server; never expose filesystem path in API JSON
+    @JsonIgnore
     @Column(length = 500)
     private String resumePath;
 
