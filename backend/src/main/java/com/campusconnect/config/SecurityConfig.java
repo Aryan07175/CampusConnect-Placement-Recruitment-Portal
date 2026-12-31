@@ -74,6 +74,7 @@ public class SecurityConfig {
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", config);
+        source.registerCorsConfiguration("/uploads/**", config);
         return source;
     }
 
@@ -88,8 +89,11 @@ public class SecurityConfig {
                 // Public endpoints
                 .requestMatchers("/api/auth/**").permitAll()
                 .requestMatchers("/api/public/**").permitAll()
-                // Static file serving for uploaded resumes (admin/recruiter only via service)
-                .requestMatchers("/uploads/**").authenticated()
+                // Swagger / OpenAPI docs
+                .requestMatchers("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                // Direct static access to uploads is restricted to admins to prevent
+                // cross-student resume access. Students use GET /api/student/profile/resume.
+                .requestMatchers("/uploads/**").hasRole("ADMIN")
                 // Student-only
                 .requestMatchers("/api/student/**").hasRole("STUDENT")
                 // Recruiter-only
