@@ -32,7 +32,10 @@ export default function AdminUsersPage() {
         }
       })
       .catch(() => {
-        if (!ignore) setLoading(false)
+        if (!ignore) {
+          setError('Failed to load users. Please refresh and try again.')
+          setLoading(false)
+        }
       })
     return () => { ignore = true }
   }, [load])
@@ -71,7 +74,9 @@ export default function AdminUsersPage() {
   })
 
   const displayTotal = search || roleFilter !== 'All' ? filtered.length : total
-  const paginated = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
+  const maxPage = Math.max(0, Math.ceil(displayTotal / PAGE_SIZE) - 1)
+  const safePage = Math.min(page, maxPage)
+  const paginated = filtered.slice(safePage * PAGE_SIZE, (safePage + 1) * PAGE_SIZE)
 
   if (loading) return <LoadingSpinner text="Loading users…" />
 
@@ -180,10 +185,10 @@ export default function AdminUsersPage() {
       {/* Pagination */}
       {displayTotal > PAGE_SIZE && (
         <div className="flex items-center justify-center gap-2">
-          <button onClick={() => setPage(p => Math.max(0, p - 1))} disabled={page === 0}
+          <button onClick={() => setPage(p => Math.max(0, Math.min(p, maxPage) - 1))} disabled={safePage === 0}
             className="btn-secondary text-sm disabled:opacity-40">← Prev</button>
-          <span className="text-sm text-slate-500">Page {page + 1} of {Math.ceil(displayTotal / PAGE_SIZE)}</span>
-          <button onClick={() => setPage(p => p + 1)} disabled={(page + 1) * PAGE_SIZE >= displayTotal}
+          <span className="text-sm text-slate-500">Page {safePage + 1} of {Math.ceil(displayTotal / PAGE_SIZE)}</span>
+          <button onClick={() => setPage(p => Math.min(maxPage, p + 1))} disabled={(safePage + 1) * PAGE_SIZE >= displayTotal}
             className="btn-secondary text-sm disabled:opacity-40">Next →</button>
         </div>
       )}

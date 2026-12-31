@@ -12,8 +12,8 @@ export default function AdminJobsPage() {
   // BUG-27 FIX: previously no frontend page existed to approve job postings.
   const load = useCallback(() => {
     adminService.getPendingJobs({ size: 50, sort: 'createdAt,asc' })
-      .then(r => setJobs(r.data.content ?? []))
-      .catch(() => setJobs([]))
+      .then(r => { setJobs(r.data.content ?? []); setError('') })
+      .catch(() => { setJobs([]); setError('Failed to load pending jobs. Please refresh and try again.') })
       .finally(() => setLoading(false))
   }, [])
 

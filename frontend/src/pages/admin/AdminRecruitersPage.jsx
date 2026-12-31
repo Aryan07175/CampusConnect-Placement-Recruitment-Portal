@@ -13,8 +13,8 @@ export default function AdminRecruitersPage() {
   // as a useEffect dependency. Wrapped in useCallback for a stable reference.
   const load = useCallback(() => {
     adminService.getPendingRecruiters()
-      .then(r => setPending(r.data ?? []))
-      .catch(() => setPending([]))
+      .then(r => { setPending(r.data ?? []); setError('') })
+      .catch(() => { setPending([]); setError('Failed to load pending recruiters. Please refresh and try again.') })
       .finally(() => setLoading(false))
   }, [])
 
