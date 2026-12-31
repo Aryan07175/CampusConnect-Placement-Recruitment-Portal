@@ -18,8 +18,8 @@ export default function AdminUsersPage() {
   const PAGE_SIZE = 20
 
   const load = useCallback(() => {
-    return adminService.getUsers({ page, size: PAGE_SIZE, sort: 'createdAt,desc' })
-  }, [page])
+    return adminService.getUsers({ page: 0, size: 200, sort: 'createdAt,desc' })
+  }, [])
 
   useEffect(() => {
     let ignore = false
@@ -70,8 +70,8 @@ export default function AdminUsersPage() {
     return matchesRole && matchesSearch
   })
 
-  // BUG-08 FIX: Use filtered length for pagination if filters are active
   const displayTotal = search || roleFilter !== 'All' ? filtered.length : total
+  const paginated = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
 
   if (loading) return <LoadingSpinner text="Loading users…" />
 
@@ -121,7 +121,7 @@ export default function AdminUsersPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50">
-                {filtered.map(user => {
+                {paginated.map(user => {
                   const roleName = user.roles?.[0]?.name?.replace('ROLE_', '') ?? 'USER'
                   const isAdmin  = roleName === 'ADMIN'
                   return (

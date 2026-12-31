@@ -3,8 +3,7 @@ import { Link } from 'react-router-dom'
 import { adminService } from '../../services/apiService'
 import LoadingSpinner from '../../components/shared/LoadingSpinner'
 import {
-  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
-  PieChart, Pie, Cell, Legend
+  BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell
 } from 'recharts'
 
 function StatCard({ icon, label, value, sub, color = 'text-primary', bg = 'bg-primary-100' }) {
@@ -19,8 +18,6 @@ function StatCard({ icon, label, value, sub, color = 'text-primary', bg = 'bg-pr
     </div>
   )
 }
-
-const PIE_COLORS = ['#3b82f6', '#8b5cf6', '#f59e0b', '#10b981']
 
 export default function AdminDashboard() {
   const [stats, setStats]   = useState(null)
@@ -52,12 +49,9 @@ export default function AdminDashboard() {
   ]
 
   const ratesData = [
-    { name: 'Placement Rate', value: s.placementRate ?? 0 },
-    { name: 'Offer Rate', value: s.offerRate ?? 0 },
-    { name: 'Shortlist Rate', value: s.totalApplications > 0 ? Math.round((s.totalShortlisted / s.totalApplications) * 100) : 0 },
-    // BUG-G FIX: "Other" could go negative when placementRate + offerRate > 100,
-    // causing Recharts to crash. Clamp to 0.
-    { name: 'Other', value: Math.max(0, 100 - Math.max(s.placementRate ?? 0, s.offerRate ?? 0)) }
+    { name: 'Shortlist', value: s.totalApplications > 0 ? Math.round((s.totalShortlisted / s.totalApplications) * 100) : 0, fill: '#6366f1' },
+    { name: 'Offer', value: s.offerRate ?? 0, fill: '#f59e0b' },
+    { name: 'Placement', value: s.placementRate ?? 0, fill: '#10b981' },
   ]
 
   return (
@@ -100,7 +94,7 @@ export default function AdminDashboard() {
           <StatCard icon="👥" label="Total Users"        value={s.totalUsers ?? 0}        color="text-primary"       bg="bg-primary-100" />
           <StatCard icon="📋" label="Active Jobs"        value={s.activeJobs ?? 0}         color="text-accent"        bg="bg-emerald-100" />
           <StatCard icon="📄" label="Applications"       value={s.totalApplications ?? 0} color="text-primary-light"  bg="bg-indigo-100" />
-          <StatCard icon="🎯" label="Students Placed"    value={s.totalPlaced ?? 0}        color="text-accent"        bg="bg-emerald-100" />
+          <StatCard icon="🎯" label="Placed Applications" value={s.totalPlaced ?? 0}       color="text-accent"        bg="bg-emerald-100" />
         </div>
       </div>
 
@@ -143,30 +137,22 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        {/* Rates Chart */}
+        {/* Rates Chart (bar chart avoids overlapping percentages in a pie chart) */}
         <div className="card-md">
           <h2 className="text-h3 pb-2 border-b border-slate-100 mb-4">Conversion Rates</h2>
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <PieChart>
-                <Pie
-                  data={ratesData.slice(0, 3)}
-                  cx="50%"
-                  cy="50%"
-                  innerRadius={60}
-                  outerRadius={100}
-                  paddingAngle={2}
-                  dataKey="value"
-                  label={({name, value}) => `${name} (${value}%)`}
-                  labelLine={false}
-                >
-                  {ratesData.slice(0, 3).map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
+              <BarChart data={ratesData} margin={{ top: 20, right: 30, left: 0, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                <XAxis dataKey="name" tick={{ fontSize: 12 }} />
+                <YAxis domain={[0, 100]} tickFormatter={(v) => `${v}%`} tick={{ fontSize: 12 }} />
+                <Tooltip formatter={(value) => `${value}%`} cursor={{ fill: '#f8fafc' }} />
+                <Bar dataKey="value" radius={[4, 4, 0, 0]}>
+                  {ratesData.map((entry, index) => (
+                    <Cell key={`rate-cell-${index}`} fill={entry.fill} />
                   ))}
-                </Pie>
-                <Tooltip formatter={(value) => `${value}%`} />
-                <Legend verticalAlign="bottom" height={36}/>
-              </PieChart>
+                </Bar>
+              </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
