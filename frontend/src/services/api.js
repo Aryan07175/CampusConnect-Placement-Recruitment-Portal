@@ -12,14 +12,18 @@ api.interceptors.request.use((config) => {
   return config
 })
 
-// Handle 401 globally — clear storage and redirect to login
+// Handle 401 globally — clear storage and redirect to login (except auth requests)
 api.interceptors.response.use(
   (res) => res,
   (err) => {
-    if (err.response?.status === 401) {
+    const requestUrl = err.config?.url ?? ''
+    const isAuthRequest = requestUrl.includes('/api/auth/')
+    if (err.response?.status === 401 && !isAuthRequest) {
       localStorage.removeItem('cc_token')
       localStorage.removeItem('cc_user')
-      window.location.href = '/login'
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login'
+      }
     }
     return Promise.reject(err)
   }

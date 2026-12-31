@@ -5,8 +5,9 @@ const AuthContext = createContext(null)
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     try {
+      const token = localStorage.getItem('cc_token')
       const u = localStorage.getItem('cc_user')
-      return u ? JSON.parse(u) : null
+      return token && u ? JSON.parse(u) : null
     } catch { return null }
   })
 
