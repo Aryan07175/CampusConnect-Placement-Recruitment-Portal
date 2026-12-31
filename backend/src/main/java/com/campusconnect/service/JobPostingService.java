@@ -3,11 +3,11 @@ package com.campusconnect.service;
 import com.campusconnect.dto.JobPostingRequest;
 import com.campusconnect.entity.JobPosting;
 import com.campusconnect.entity.User;
-import com.campusconnect.exception.BadRequestException;
 import com.campusconnect.exception.ResourceNotFoundException;
 import com.campusconnect.repository.JobPostingRepository;
 import com.campusconnect.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -87,7 +87,7 @@ public class JobPostingService {
                 .orElseThrow(() -> new ResourceNotFoundException("JobPosting", "id", jobId));
 
         if (!job.getRecruiter().getId().equals(recruiterId)) {
-            throw new BadRequestException("You are not authorized to edit this job posting.");
+            throw new AccessDeniedException("You are not authorized to edit this job posting.");
         }
 
         if (req.getTitle() != null)               job.setTitle(req.getTitle());
@@ -115,7 +115,7 @@ public class JobPostingService {
         JobPosting job = jobPostingRepository.findById(jobId)
                 .orElseThrow(() -> new ResourceNotFoundException("JobPosting", "id", jobId));
         if (!job.getRecruiter().getId().equals(recruiterId)) {
-            throw new BadRequestException("You are not authorized to update this job posting.");
+            throw new AccessDeniedException("You are not authorized to update this job posting.");
         }
         // BUG-26 FIX: recruiters must not be able to self-approve a job back to ACTIVE.
         // A closed job must go through admin approval again.
@@ -142,7 +142,7 @@ public class JobPostingService {
         JobPosting job = jobPostingRepository.findById(jobId)
                 .orElseThrow(() -> new ResourceNotFoundException("JobPosting", "id", jobId));
         if (!job.getRecruiter().getId().equals(recruiterId)) {
-            throw new BadRequestException("You are not authorized to delete this job posting.");
+            throw new AccessDeniedException("You are not authorized to delete this job posting.");
         }
         jobPostingRepository.delete(job);
     }

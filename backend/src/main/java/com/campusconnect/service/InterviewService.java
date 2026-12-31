@@ -10,6 +10,7 @@ import com.campusconnect.exception.ResourceNotFoundException;
 import com.campusconnect.repository.ApplicationRepository;
 import com.campusconnect.repository.InterviewRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,7 +38,7 @@ public class InterviewService {
                 .orElseThrow(() -> new ResourceNotFoundException("Application", "id", req.getApplicationId()));
 
         if (!app.getJob().getRecruiter().getId().equals(recruiterId)) {
-            throw new BadRequestException("You are not authorized to schedule interviews for this application.");
+            throw new AccessDeniedException("You are not authorized to schedule interviews for this application.");
         }
 
         Interview interview = Interview.builder()
@@ -113,7 +114,7 @@ public class InterviewService {
         Application app = applicationRepository.findById(applicationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Application", "id", applicationId));
         if (!app.getJob().getRecruiter().getId().equals(recruiterId)) {
-            throw new BadRequestException("You are not authorized to view interviews for this application.");
+            throw new AccessDeniedException("You are not authorized to view interviews for this application.");
         }
         return interviewRepository.findByApplicationIdOrderByScheduledAt(applicationId)
                 .stream().map(InterviewDTO::from).collect(Collectors.toList());
@@ -133,7 +134,7 @@ public class InterviewService {
         Interview interview = interviewRepository.findById(interviewId)
                 .orElseThrow(() -> new ResourceNotFoundException("Interview", "id", interviewId));
         if (!interview.getApplication().getJob().getRecruiter().getId().equals(recruiterId)) {
-            throw new BadRequestException("You are not authorized to modify this interview.");
+            throw new AccessDeniedException("You are not authorized to modify this interview.");
         }
         return interview;
     }

@@ -16,6 +16,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -90,7 +91,7 @@ public class ApplicationService {
         JobPosting job = jobPostingRepository.findById(jobId)
                 .orElseThrow(() -> new ResourceNotFoundException("JobPosting", "id", jobId));
         if (!job.getRecruiter().getId().equals(recruiterId)) {
-            throw new BadRequestException(
+            throw new AccessDeniedException(
                     "You are not authorized to view applicants for this job.");
         }
         Page<Application> apps = applicationRepository.findByJobId(jobId, pageable);
@@ -154,26 +155,30 @@ public class ApplicationService {
         // BUG-06 FIX: verify the application belongs to a job owned by this recruiter
         if (recruiterId != null
                 && !app.getJob().getRecruiter().getId().equals(recruiterId)) {
-            throw new BadRequestException(
+            throw new AccessDeniedException(
                     "You are not authorized to update the status of this application.");
         }
 
+        ApplicationStatus previousStatus = app.getStatus();
         app.setStatus(status);
         if (notes != null) app.setRecruiterNotes(notes);
         
         Application savedApp = applicationRepository.save(app);
         
-        // Phase 7: Send Mock Email Notification
-        try {
-            emailService.sendApplicationStatusUpdateEmail(
-                savedApp.getStudent().getEmail(),
-                savedApp.getStudent().getFirstName(),
-                savedApp.getJob().getCompanyName(),
-                status.name()
-            );
-        } catch (Exception e) {
-            // Log but do not fail the transaction
-            System.err.println("Failed to send email notification: " + e.getMessage());
+        // Only send status-update notification when the status actually changed
+        // (saving internal notes alone should not email the candidate).
+        if (previousStatus != status) {
+            try {
+                emailService.sendApplicationStatusUpdateEmail(
+                    savedApp.getStudent().getEmail(),
+                    savedApp.getStudent().getFirstName(),
+                    savedApp.getJob().getCompanyName(),
+                    status.name()
+                );
+            } catch (Exception e) {
+                // Log but do not fail the transaction
+                System.err.println("Failed to send email notification: " + e.getMessage());
+            }
         }
         
         return savedApp;
