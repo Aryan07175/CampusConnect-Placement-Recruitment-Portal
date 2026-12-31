@@ -16,17 +16,22 @@ export default function StudentDashboard() {
   const { user } = useAuth()
   const [profile, setProfile]       = useState(null)
   const [apps, setApps]             = useState([])
+  const [totalApps, setTotalApps]   = useState(0)
   const [interviews, setInterviews] = useState([])
   const [loading, setLoading]       = useState(true)
 
   useEffect(() => {
     Promise.allSettled([
       studentService.getProfile(),
-      studentService.getApplications({ size: 5, sort: 'appliedAt,desc' }),
+      studentService.getApplications({ size: 200, sort: 'appliedAt,desc' }),
       studentService.getUpcomingInterviews(),
     ]).then(([prof, appsRes, ivRes]) => {
       if (prof.status === 'fulfilled')   setProfile(prof.value.data)
-      if (appsRes.status === 'fulfilled') setApps(appsRes.value.data.content ?? [])
+      if (appsRes.status === 'fulfilled') {
+        const list = appsRes.value.data.content ?? []
+        setApps(list)
+        setTotalApps(appsRes.value.data.totalElements ?? list.length)
+      }
       if (ivRes.status === 'fulfilled')  setInterviews(ivRes.value.data ?? [])
       setLoading(false)
     })
@@ -62,7 +67,7 @@ export default function StudentDashboard() {
       {/* Stats row */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
-          { label: 'Applications', value: apps.length, icon: '📄' },
+          { label: 'Applications', value: totalApps, icon: '📄' },
           { label: 'Profile',      value: `${completionPct}%`, icon: '👤', sub: 'complete' },
           { label: 'Shortlisted',  value: apps.filter(a => a.status === 'SHORTLISTED').length, icon: '⭐' },
           { label: 'Interviews',   value: interviews.length, icon: '📅' },
@@ -143,7 +148,7 @@ export default function StudentDashboard() {
           </div>
         ) : (
           <div className="space-y-3">
-            {apps.map((app) => (
+            {apps.slice(0, 5).map((app) => (
               <div key={app.id} className="card flex items-center justify-between gap-4">
                 <div className="flex-1 min-w-0">
                   <p className="font-semibold text-sm text-neutral-dark truncate">

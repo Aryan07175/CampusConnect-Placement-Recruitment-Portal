@@ -7,6 +7,7 @@ import LoadingSpinner from '../../components/shared/LoadingSpinner'
 export default function RecruiterDashboard() {
   const { user } = useAuth()
   const [jobs, setJobs]     = useState([])
+  const [totalJobs, setTotalJobs] = useState(0)
   const [companyName, setCompanyName] = useState('—')
   const [loading, setLoading] = useState(true)
 
@@ -15,11 +16,15 @@ export default function RecruiterDashboard() {
     // fails (e.g. recruiter has not yet created a profile). Use allSettled so
     // jobs still load even when the profile fetch returns 404.
     Promise.allSettled([
-      recruiterService.getJobs({ size: 5, sort: 'createdAt,desc' }),
+      recruiterService.getJobs({ size: 200, sort: 'createdAt,desc' }),
       recruiterService.getProfile()
     ])
       .then(([jobsRes, profileRes]) => {
-        if (jobsRes.status === 'fulfilled')   setJobs(jobsRes.value.data.content ?? [])
+        if (jobsRes.status === 'fulfilled') {
+          const list = jobsRes.value.data.content ?? []
+          setJobs(list)
+          setTotalJobs(jobsRes.value.data.totalElements ?? list.length)
+        }
         if (profileRes.status === 'fulfilled' && profileRes.value.data?.companyName) {
           setCompanyName(profileRes.value.data.companyName)
         }
@@ -44,7 +49,7 @@ export default function RecruiterDashboard() {
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
         {[
           { label: 'Active Jobs', value: jobs.filter(j => j.status === 'ACTIVE').length, icon: '📋' },
-          { label: 'Total Jobs',  value: jobs.length, icon: '📁' },
+          { label: 'Total Jobs',  value: totalJobs, icon: '📁' },
           { label: 'Company',     value: companyName, icon: '🏢' },
         ].map(({ label, value, icon }) => (
           <div key={label} className="card text-center">
@@ -67,7 +72,7 @@ export default function RecruiterDashboard() {
           </div>
         ) : (
           <div className="space-y-3">
-            {jobs.map(job => (
+            {jobs.slice(0, 5).map(job => (
               <div key={job.id} className="card flex items-center justify-between gap-4">
                 <div>
                   <p className="font-semibold text-sm text-neutral-dark">{job.title}</p>
