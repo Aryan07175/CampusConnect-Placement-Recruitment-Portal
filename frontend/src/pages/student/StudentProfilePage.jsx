@@ -37,28 +37,39 @@ export default function StudentProfilePage() {
 
   const handleSave = async (e) => {
     e.preventDefault()
-    setSaving(true); setError('')
+    setSaving(true); setError(''); setSaved(false)
     try {
       const r = await studentService.upsertProfile(form)
       setProfile(r.data)
+      setForm(r.data)
       setSaved(true)
       setTimeout(() => setSaved(false), 3000)
-    } catch { setError('Failed to save profile. Please try again.') }
+    } catch (err) {
+      const data = err.response?.data
+      const firstFieldError = data && typeof data === 'object' && !data.message
+        ? Object.values(data)[0]
+        : null
+      setError(data?.message ?? firstFieldError ?? 'Failed to save profile. Please try again.')
+    }
     finally { setSaving(false) }
   }
 
   const handleResume = async (e) => {
     const file = e.target.files?.[0]
     if (!file) return
-    setUploading(true)
+    setUploading(true); setError('')
     try {
       const r = await studentService.uploadResume(file)
       // BUG-7 FIX: was only calling setProfile but not setForm, causing the
       // displayed profile data in the form to be stale after upload.
       setProfile(r.data)
       setForm(f => ({ ...f, ...r.data }))
-    } catch { setError('Resume upload failed.') }
-    finally { setUploading(false) }
+    } catch (err) {
+      setError(err.response?.data?.message ?? 'Resume upload failed.')
+    } finally {
+      setUploading(false)
+      e.target.value = ''
+    }
   }
 
   if (loading) return <LoadingSpinner text="Loading profile…" />

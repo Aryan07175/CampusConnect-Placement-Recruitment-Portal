@@ -16,11 +16,10 @@ export default function MyApplicationsPage() {
   const [page, setPage]       = useState(0)
   const PAGE_SIZE = 10
 
-  // BUG-5 FIX: filter is applied client-side on the current page's data.
-  // Filter buttons reset page to 0 on click (setFilter(s); setPage(0)).
+  // Fetch full application list once so status filtering and pagination stay consistent across pages.
   const fetchApps = useCallback(() => {
-    return studentService.getApplications({ page, size: PAGE_SIZE, sort: 'appliedAt,desc' })
-  }, [page])
+    return studentService.getApplications({ page: 0, size: 200, sort: 'appliedAt,desc' })
+  }, [])
 
   useEffect(() => {
     let ignore = false
@@ -42,9 +41,8 @@ export default function MyApplicationsPage() {
   }, [fetchApps])
 
   const filtered = filter === 'All' ? apps : apps.filter(a => a.status === filter)
-  // B-03 FIX: when a status filter is active, show filtered count for pagination;
-  // otherwise use totalElements from the API (accurate server-side total).
   const displayTotal = filter === 'All' ? total : filtered.length
+  const paginated = filtered.slice(page * PAGE_SIZE, (page + 1) * PAGE_SIZE)
 
   return (
     <div className="page-container space-y-6">
@@ -78,7 +76,7 @@ export default function MyApplicationsPage() {
         />
       ) : (
         <div className="space-y-3">
-          {filtered.map(app => (
+          {paginated.map(app => (
             <ApplicationRow key={app.id} app={app} />
           ))}
         </div>
@@ -121,12 +119,6 @@ function ApplicationRow({ app }) {
         )}
         <StatusBadge status={app.status} />
       </div>
-
-      {app.recruiterNotes && app.status === 'REJECTED' && (
-        <div className="w-full sm:w-auto mt-1 sm:mt-0">
-          <p className="text-xs text-slate-400 italic">{app.recruiterNotes}</p>
-        </div>
-      )}
     </div>
   )
 }
