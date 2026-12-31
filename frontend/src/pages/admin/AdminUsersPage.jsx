@@ -13,6 +13,7 @@ export default function AdminUsersPage() {
   const [roleFilter, setRoleFilter] = useState('All')
   const [toggling, setToggling] = useState(null)
   const [deleting, setDeleting] = useState(null)
+  const [error, setError]       = useState('')
   const [page, setPage]         = useState(0)
   const PAGE_SIZE = 20
 
@@ -38,19 +39,25 @@ export default function AdminUsersPage() {
 
   const toggle = async (id) => {
     setToggling(id)
+    setError('')
     try {
       const { data } = await adminService.toggleUser(id)
       setUsers(u => u.map(x => x.id === id ? { ...x, enabled: data.enabled } : x))
+    } catch (err) {
+      setError(err.response?.data?.message ?? 'Failed to update user status.')
     } finally { setToggling(null) }
   }
 
   const deleteUser = async (id, name) => {
     if (!window.confirm(`Permanently delete ${name}? This cannot be undone.`)) return
     setDeleting(id)
+    setError('')
     try {
       await adminService.deleteUser(id)
       setUsers(u => u.filter(x => x.id !== id))
       setTotal(t => t - 1)
+    } catch (err) {
+      setError(err.response?.data?.message ?? 'Failed to delete user.')
     } finally { setDeleting(null) }
   }
 
@@ -74,6 +81,12 @@ export default function AdminUsersPage() {
         <h1 className="text-h2">User Management</h1>
         <p className="text-sm text-slate-500 mt-1">{total} registered user{total !== 1 ? 's' : ''}</p>
       </div>
+
+      {error && (
+        <div className="px-4 py-3 bg-rose-50 border border-rose-200 rounded-btn text-sm text-rose-700">
+          {error}
+        </div>
+      )}
 
       {/* Search + filter bar */}
       <div className="flex flex-col sm:flex-row gap-3">

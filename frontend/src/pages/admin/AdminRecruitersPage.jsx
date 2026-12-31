@@ -7,6 +7,7 @@ export default function AdminRecruitersPage() {
   const [pending, setPending] = useState([])
   const [loading, setLoading] = useState(true)
   const [approving, setApproving] = useState(null)
+  const [error, setError] = useState('')
 
   // BUG-4 FIX: was a plain function recreated on every render — unsafe to use
   // as a useEffect dependency. Wrapped in useCallback for a stable reference.
@@ -21,9 +22,12 @@ export default function AdminRecruitersPage() {
 
   const approve = async (id, _company) => {
     setApproving(id)
+    setError('')
     try {
       await adminService.approveRecruiter(id)
-      setPending(pending.filter(p => p.id !== id))
+      setPending(prev => prev.filter(p => p.id !== id))
+    } catch (err) {
+      setError(err.response?.data?.message ?? 'Failed to approve recruiter.')
     } finally { setApproving(null) }
   }
 
@@ -37,6 +41,12 @@ export default function AdminRecruitersPage() {
           {pending.length === 0 ? 'All recruiter accounts are approved.' : `${pending.length} account${pending.length !== 1 ? 's' : ''} awaiting review`}
         </p>
       </div>
+
+      {error && (
+        <div className="px-4 py-3 bg-rose-50 border border-rose-200 rounded-btn text-sm text-rose-700">
+          {error}
+        </div>
+      )}
 
       {pending.length === 0 ? (
         <EmptyState icon="✅" title="No pending approvals" description="All recruiter accounts have been reviewed." />
