@@ -10,6 +10,7 @@ const JOB_TYPES = ['All', 'Full-time', 'Internship', 'Part-time', 'Contract']
 export default function JobListPage() {
   const [jobs, setJobs]       = useState([])  // raw API results (all active jobs)
   const [loading, setLoading] = useState(true)
+  const [error, setError]     = useState('')
   const [keyword, setKeyword] = useState('')
   const [search, setSearch]   = useState('')
   const [jobType, setJobType] = useState('All')
@@ -56,6 +57,11 @@ export default function JobListPage() {
             }))
           }
 
+          if (recsRes.status === 'rejected' && jobsRes.status === 'rejected') {
+            setError('Failed to load job postings. Please refresh and try again.')
+          } else {
+            setError('')
+          }
           setJobs(results)
           setLoading(false)
         }
@@ -88,6 +94,12 @@ export default function JobListPage() {
         <h1 className="text-h2">Browse Jobs</h1>
         <p className="text-sm text-slate-500 mt-1">{filteredTotal} open position{filteredTotal !== 1 ? 's' : ''} matched to your skills</p>
       </div>
+
+      {error && (
+        <div className="px-4 py-3 bg-rose-50 border border-rose-200 rounded-btn text-sm text-rose-700">
+          {error}
+        </div>
+      )}
 
       {/* Search + filter bar */}
       <div className="flex flex-col sm:flex-row gap-3">

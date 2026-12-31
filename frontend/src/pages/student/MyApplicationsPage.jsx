@@ -12,6 +12,7 @@ export default function MyApplicationsPage() {
   const [apps, setApps]       = useState([])
   const [total, setTotal]     = useState(0)
   const [loading, setLoading] = useState(true)
+  const [error, setError]     = useState('')
   const [filter, setFilter]   = useState('All')
   const [page, setPage]       = useState(0)
   const PAGE_SIZE = 10
@@ -34,6 +35,7 @@ export default function MyApplicationsPage() {
       .catch(() => {
         if (!ignore) {
           setApps([])
+          setError('Failed to load your applications. Please refresh and try again.')
           setLoading(false)
         }
       })
@@ -50,6 +52,12 @@ export default function MyApplicationsPage() {
         <h1 className="text-h2">My Applications</h1>
         <p className="text-sm text-slate-500 mt-1">{total} application{total !== 1 ? 's' : ''} total</p>
       </div>
+
+      {error && (
+        <div className="px-4 py-3 bg-rose-50 border border-rose-200 rounded-btn text-sm text-rose-700">
+          {error}
+        </div>
+      )}
 
       {/* Status filter */}
       <div className="flex gap-2 overflow-x-auto pb-1">

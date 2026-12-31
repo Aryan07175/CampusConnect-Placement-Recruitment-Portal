@@ -18,6 +18,7 @@ export default function StudentDashboard() {
   const [apps, setApps]             = useState([])
   const [totalApps, setTotalApps]   = useState(0)
   const [interviews, setInterviews] = useState([])
+  const [loadError, setLoadError]   = useState('')
   const [loading, setLoading]       = useState(true)
 
   useEffect(() => {
@@ -33,6 +34,9 @@ export default function StudentDashboard() {
         setTotalApps(appsRes.value.data.totalElements ?? list.length)
       }
       if (ivRes.status === 'fulfilled')  setInterviews(ivRes.value.data ?? [])
+      if (prof.status === 'rejected' && appsRes.status === 'rejected' && ivRes.status === 'rejected') {
+        setLoadError('Could not load dashboard data. Please refresh and try again.')
+      }
       setLoading(false)
     })
   }, [])
@@ -65,6 +69,11 @@ export default function StudentDashboard() {
       </div>
 
       {/* Stats row */}
+      {loadError && (
+        <div className="px-4 py-3 bg-rose-50 border border-rose-200 rounded-btn text-sm text-rose-700">
+          {loadError}
+        </div>
+      )}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         {[
           { label: 'Applications', value: totalApps, icon: '📄' },
@@ -113,10 +122,10 @@ export default function StudentDashboard() {
                   </div>
                   <p className="text-xs text-slate-500 mt-0.5">{iv.companyName}</p>
                   <p className="text-xs text-slate-400 mt-1">
-                    {MODE_ICONS[iv.mode]} {new Date(iv.scheduledAt).toLocaleString('en-IN', {
+                    {MODE_ICONS[iv.mode]} {iv.scheduledAt ? new Date(iv.scheduledAt).toLocaleString('en-IN', {
                       weekday: 'short', day: 'numeric', month: 'short',
                       hour: '2-digit', minute: '2-digit',
-                    })}
+                    }) : 'TBD'}
                     {iv.durationMinutes ? ` · ${iv.durationMinutes} min` : ''}
                   </p>
                   {iv.meetingLink && (

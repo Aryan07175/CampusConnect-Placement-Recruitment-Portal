@@ -40,7 +40,7 @@ export default function JobDetailPage() {
   const handleApply = async () => {
     setApplying(true); setError('')
     try {
-      await studentService.apply(id, coverLetter || null)
+      await studentService.apply(id, coverLetter.trim() || null)
       setApplied(true)
       setShowForm(false)
     } catch (err) {
