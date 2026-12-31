@@ -73,12 +73,17 @@ export default function RecruiterJobsPage() {
       await load().then(r => setJobs(r.data.content ?? []))
       closeForm()
     } catch (err) {
-      setError(err.response?.data?.message ?? 'Failed to save job posting.')
+      const data = err.response?.data
+      const firstFieldError = data && typeof data === 'object' && !data.message
+        ? Object.values(data)[0]
+        : null
+      setError(data?.message ?? firstFieldError ?? 'Failed to save job posting.')
     } finally { setSaving(false) }
   }
 
   const handleDelete = async (id, title) => {
     if (!window.confirm(`Delete "${title}"? This cannot be undone.`)) return
+    setError('')
     try {
       await recruiterService.deleteJob(id)
       // BUG-04 FIX: only remove from local state after confirmed API success
@@ -90,6 +95,7 @@ export default function RecruiterJobsPage() {
 
   const toggleStatus = async (job) => {
     setTogglingId(job.id)
+    setError('')
     try {
       const newStatus = job.status === 'ACTIVE' ? 'CLOSED' : 'PENDING_APPROVAL'
       // BUG-05 FIX: use the dedicated PATCH /status endpoint instead of
@@ -185,15 +191,22 @@ export default function RecruiterJobsPage() {
 
       {/* Jobs list */}
       {!formMode && (
-        jobs.length === 0 ? (
-          <EmptyState icon="📋" title="No job postings yet"
-            description="Post your first job to start receiving applications from students."
-            action={<button onClick={openCreate} className="btn-primary text-sm">Post a Job</button>} />
-        ) : (
-          <div className="space-y-3">
-            {jobs.map(job => <JobRow key={job.id} job={job} onEdit={openEdit} onDelete={handleDelete} onToggle={toggleStatus} toggling={togglingId === job.id} />)}
-          </div>
-        )
+        <>
+          {error && (
+            <div className="px-4 py-3 bg-rose-50 border border-rose-200 rounded-btn text-sm text-rose-700">
+              {error}
+            </div>
+          )}
+          {jobs.length === 0 ? (
+            <EmptyState icon="📋" title="No job postings yet"
+              description="Post your first job to start receiving applications from students."
+              action={<button onClick={openCreate} className="btn-primary text-sm">Post a Job</button>} />
+          ) : (
+            <div className="space-y-3">
+              {jobs.map(job => <JobRow key={job.id} job={job} onEdit={openEdit} onDelete={handleDelete} onToggle={toggleStatus} toggling={togglingId === job.id} />)}
+            </div>
+          )}
+        </>
       )}
     </div>
   )

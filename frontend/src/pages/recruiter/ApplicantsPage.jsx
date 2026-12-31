@@ -22,6 +22,7 @@ export default function ApplicantsPage() {
   const [expanded, setExpanded] = useState(null)   // expanded candidate id
   const [noteModal, setNoteModal] = useState(null) // { appId, notes }
   const [interviewModal, setInterviewModal] = useState(null) // appId
+  const [error, setError] = useState('')
 
   const load = useCallback(() => {
     return recruiterService.getApplications(jobId, { size: 50, sort: 'skillMatchScore,desc' })
@@ -45,15 +46,19 @@ export default function ApplicantsPage() {
 
   const updateStatus = async (appId, status) => {
     setUpdating(appId)
+    setError('')
     try {
       await recruiterService.updateStatus(appId, status, null)
       setApps(prev => prev.map(a => a.applicationId === appId ? { ...a, status } : a))
+    } catch (err) {
+      setError(err.response?.data?.message ?? 'Failed to update application status.')
     } finally { setUpdating(null) }
   }
 
   const saveNotes = async () => {
     if (!noteModal) return
     setUpdating(noteModal.appId)
+    setError('')
     try {
       // BUG-02 FIX: we must pass the current status — sending null causes
       // ApplicationStatus.valueOf(null) to throw NPE on the backend (HTTP 500).
@@ -63,6 +68,8 @@ export default function ApplicantsPage() {
       setApps(prev => prev.map(a => a.applicationId === noteModal.appId
         ? { ...a, recruiterNotes: noteModal.notes } : a))
       setNoteModal(null)
+    } catch (err) {
+      setError(err.response?.data?.message ?? 'Failed to save notes.')
     } finally { setUpdating(null) }
   }
 
@@ -86,6 +93,12 @@ export default function ApplicantsPage() {
           <p className="text-sm text-slate-500">{total} application{total !== 1 ? 's' : ''} · sorted by skill match</p>
         </div>
       </div>
+
+      {error && (
+        <div className="px-4 py-3 bg-rose-50 border border-rose-200 rounded-btn text-sm text-rose-700">
+          {error}
+        </div>
+      )}
 
       {/* Status summary bar */}
       <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
@@ -171,7 +184,6 @@ export default function ApplicantsPage() {
 }
 
 function CandidateCard({ app, expanded, onToggle, onStatusChange, onNoteClick, onInterviewClick, updating }) {
-  const _requiredSkills = []   // enriched from job context if needed
   const matchColor =
     (app.skillMatchScore ?? 0) >= 80 ? 'border-l-accent' :
     (app.skillMatchScore ?? 0) >= 50 ? 'border-l-warning' :
@@ -251,17 +263,19 @@ function CandidateCard({ app, expanded, onToggle, onStatusChange, onNoteClick, o
           </span>
         )}
 
-        {(app.linkedinUrl || app.githubUrl || app.portfolioUrl) && (
-          <div className="flex gap-2 ml-auto">
-            {app.linkedinUrl && <a href={app.linkedinUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">LinkedIn</a>}
-            {app.githubUrl   && <a href={app.githubUrl}   target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">GitHub</a>}
-            {app.portfolioUrl && <a href={app.portfolioUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">Portfolio</a>}
-          </div>
-        )}
+        <div className="flex items-center gap-3 ml-auto">
+          {(app.linkedinUrl || app.githubUrl || app.portfolioUrl) && (
+            <div className="flex gap-2">
+              {app.linkedinUrl && <a href={app.linkedinUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">LinkedIn</a>}
+              {app.githubUrl   && <a href={app.githubUrl}   target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">GitHub</a>}
+              {app.portfolioUrl && <a href={app.portfolioUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline">Portfolio</a>}
+            </div>
+          )}
 
-        <button onClick={onToggle} className="btn-ghost text-xs ml-auto">
-          {expanded ? 'Hide details ↑' : 'View details ↓'}
-        </button>
+          <button onClick={onToggle} className="btn-ghost text-xs">
+            {expanded ? 'Hide details ↑' : 'View details ↓'}
+          </button>
+        </div>
       </div>
 
       {/* Expanded detail */}
