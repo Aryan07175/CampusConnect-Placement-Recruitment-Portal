@@ -13,6 +13,7 @@ import com.campusconnect.repository.JobPostingRepository;
 import com.campusconnect.repository.StudentProfileRepository;
 import com.campusconnect.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
@@ -26,6 +27,7 @@ import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ApplicationService {
 
     private final ApplicationRepository applicationRepository;
@@ -71,10 +73,12 @@ public class ApplicationService {
         return applicationRepository.save(application);
     }
 
+    @Transactional(readOnly = true)
     public Page<Application> getStudentApplications(Long studentUserId, Pageable pageable) {
         return applicationRepository.findByStudentId(studentUserId, pageable);
     }
 
+    @Transactional(readOnly = true)
     public Page<Application> getJobApplications(Long jobId, Pageable pageable) {
         return applicationRepository.findByJobId(jobId, pageable);
     }
@@ -86,6 +90,7 @@ public class ApplicationService {
      * BUG-03 FIX: Added recruiterId parameter so the service can verify the job
      * belongs to the requesting recruiter before returning applicant data.
      */
+    @Transactional(readOnly = true)
     public Page<ApplicationDetailsDTO> getJobApplicationsWithDetails(
             Long jobId, Long recruiterId, Pageable pageable) {
         JobPosting job = jobPostingRepository.findById(jobId)
@@ -177,7 +182,7 @@ public class ApplicationService {
                 );
             } catch (Exception e) {
                 // Log but do not fail the transaction
-                System.err.println("Failed to send email notification: " + e.getMessage());
+                log.error("Failed to send email notification: {}", e.getMessage());
             }
         }
         

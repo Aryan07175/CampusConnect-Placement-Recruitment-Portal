@@ -109,6 +109,7 @@ public class InterviewService {
      * before returning interview data. Any recruiter could previously read
      * another recruiter's candidate interviews via /recruiter/applications/{appId}/interviews.
      */
+    @Transactional(readOnly = true)
     public List<InterviewDTO> getByApplication(Long applicationId, Long recruiterId) {
         // Reuse the same auth helper used by update/updateStatus
         Application app = applicationRepository.findById(applicationId)
@@ -123,6 +124,7 @@ public class InterviewService {
     /**
      * Get a student's upcoming scheduled interviews (student dashboard widget).
      */
+    @Transactional(readOnly = true)
     public List<InterviewDTO> getUpcomingForStudent(Long studentUserId) {
         return interviewRepository.findUpcomingByStudent(studentUserId, LocalDateTime.now())
                 .stream().map(InterviewDTO::from).collect(Collectors.toList());

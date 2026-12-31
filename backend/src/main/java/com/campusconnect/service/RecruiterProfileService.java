@@ -7,6 +7,7 @@ import com.campusconnect.exception.ResourceNotFoundException;
 import com.campusconnect.repository.RecruiterProfileRepository;
 import com.campusconnect.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,6 +15,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class RecruiterProfileService {
 
     private final RecruiterProfileRepository profileRepository;
@@ -71,7 +73,7 @@ public class RecruiterProfileService {
                     savedProfile.getCompanyName()
             );
         } catch (Exception e) {
-            System.err.println("Failed to send recruiter approval email: " + e.getMessage());
+            log.error("Failed to send recruiter approval email: {}", e.getMessage());
         }
 
         return savedProfile;

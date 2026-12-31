@@ -3,7 +3,9 @@ package com.campusconnect.service;
 import com.campusconnect.dto.JobPostingRequest;
 import com.campusconnect.entity.JobPosting;
 import com.campusconnect.entity.User;
+import com.campusconnect.exception.BadRequestException;
 import com.campusconnect.exception.ResourceNotFoundException;
+import com.campusconnect.repository.ApplicationRepository;
 import com.campusconnect.repository.JobPostingRepository;
 import com.campusconnect.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -21,7 +23,9 @@ public class JobPostingService {
 
     private final JobPostingRepository jobPostingRepository;
     private final UserRepository userRepository;
+    private final ApplicationRepository applicationRepository;
 
+    @Transactional(readOnly = true)
     @Cacheable(value = "jobs", key = "(#keyword ?: '') + '-' + #pageable.pageNumber + '-' + #pageable.pageSize + '-' + #pageable.sort.toString()")
     public Page<JobPosting> getActiveJobs(String keyword, Pageable pageable) {
         if (keyword != null && !keyword.isBlank()) {
@@ -30,15 +34,18 @@ public class JobPostingService {
         return jobPostingRepository.findByStatus(JobPosting.JobStatus.ACTIVE, pageable);
     }
 
+    @Transactional(readOnly = true)
     public Page<JobPosting> getPendingJobs(Pageable pageable) {
         return jobPostingRepository.findByStatus(JobPosting.JobStatus.PENDING_APPROVAL, pageable);
     }
 
+    @Transactional(readOnly = true)
     public JobPosting getById(Long id) {
         return jobPostingRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("JobPosting", "id", id));
     }
 
+    @Transactional(readOnly = true)
     public JobPosting getActiveById(Long id) {
         JobPosting job = getById(id);
         if (job.getStatus() != JobPosting.JobStatus.ACTIVE) {
@@ -47,6 +54,7 @@ public class JobPostingService {
         return job;
     }
 
+    @Transactional(readOnly = true)
     public Page<JobPosting> getByRecruiter(Long recruiterId, Pageable pageable) {
         return jobPostingRepository.findByRecruiterId(recruiterId, pageable);
     }
@@ -143,6 +151,10 @@ public class JobPostingService {
                 .orElseThrow(() -> new ResourceNotFoundException("JobPosting", "id", jobId));
         if (!job.getRecruiter().getId().equals(recruiterId)) {
             throw new AccessDeniedException("You are not authorized to delete this job posting.");
+        }
+        if (applicationRepository.countByJobId(jobId) > 0) {
+            throw new BadRequestException(
+                    "Cannot delete a job posting that already has applications. Close it instead.");
         }
         jobPostingRepository.delete(job);
     }
