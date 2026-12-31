@@ -33,7 +33,10 @@ export default function RecruiterJobsPage() {
         }
       })
       .catch(() => {
-        if (!ignore) setLoading(false)
+        if (!ignore) {
+          setError('Failed to load job postings. Please refresh and try again.')
+          setLoading(false)
+        }
       })
     return () => { ignore = true }
   }, [load])
@@ -112,7 +115,8 @@ export default function RecruiterJobsPage() {
   }
 
   const activeJobs = jobs.filter(j => j.status === 'ACTIVE').length
-  const closedJobs = jobs.filter(j => j.status !== 'ACTIVE').length
+  const pendingJobs = jobs.filter(j => j.status === 'PENDING_APPROVAL').length
+  const closedJobs = jobs.filter(j => j.status !== 'ACTIVE' && j.status !== 'PENDING_APPROVAL').length
 
   if (loading) return <LoadingSpinner />
 
@@ -123,7 +127,7 @@ export default function RecruiterJobsPage() {
         <div>
           <h1 className="text-h2">My Job Postings</h1>
           <p className="text-sm text-slate-500 mt-1">
-            {activeJobs} active · {closedJobs} closed
+            {activeJobs} active · {pendingJobs} pending · {closedJobs} closed
           </p>
         </div>
         {formMode ? (
@@ -215,6 +219,12 @@ export default function RecruiterJobsPage() {
 function JobRow({ job, onEdit, onDelete, onToggle, toggling }) {
   const skills = (job.requiredSkills ?? '').split(',').map(s => s.trim()).filter(Boolean)
   const isActive = job.status === 'ACTIVE'
+  const isPending = job.status === 'PENDING_APPROVAL'
+  const statusCls = isActive
+    ? 'bg-emerald-100 text-emerald-700'
+    : isPending
+    ? 'bg-amber-100 text-amber-700'
+    : 'bg-slate-100 text-slate-500'
 
   return (
     <div className="card hover:shadow-card-md transition-all">
@@ -222,8 +232,8 @@ function JobRow({ job, onEdit, onDelete, onToggle, toggling }) {
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2 mb-1">
             <h3 className="font-semibold text-sm text-neutral-dark">{job.title}</h3>
-            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${isActive ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'}`}>
-              {job.status}
+            <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusCls}`}>
+              {job.status?.replaceAll('_', ' ')}
             </span>
             {job.jobType && <span className="text-xs bg-indigo-100 text-indigo-700 px-2 py-0.5 rounded-full">{job.jobType}</span>}
             {job.remote && <span className="text-xs bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full">Remote</span>}
@@ -252,9 +262,9 @@ function JobRow({ job, onEdit, onDelete, onToggle, toggling }) {
             View Applicants
           </Link>
           <button onClick={() => onEdit(job)} className="btn-secondary text-xs px-3 py-1.5">Edit</button>
-          <button onClick={() => onToggle(job)} disabled={toggling} className="btn-secondary text-xs px-3 py-1.5"
-            title={!isActive ? 'Re-submits for admin approval' : ''}>
-            {toggling ? '…' : isActive ? 'Close' : 'Re-submit'}
+          <button onClick={() => onToggle(job)} disabled={toggling || isPending} className="btn-secondary text-xs px-3 py-1.5 disabled:opacity-50"
+            title={isPending ? 'Awaiting admin approval' : !isActive ? 'Re-submits for admin approval' : ''}>
+            {toggling ? '…' : isActive ? 'Close' : isPending ? 'Pending' : 'Re-submit'}
           </button>
           <button onClick={() => onDelete(job.id, job.title)} className="btn-danger text-xs px-3 py-1.5">Delete</button>
         </div>

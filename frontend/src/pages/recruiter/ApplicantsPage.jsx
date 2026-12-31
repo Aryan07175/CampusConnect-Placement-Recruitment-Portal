@@ -40,7 +40,10 @@ export default function ApplicantsPage() {
         }
       })
       .catch(() => {
-        if (!ignore) setLoading(false)
+        if (!ignore) {
+          setError('Failed to load applicants. Please refresh and try again.')
+          setLoading(false)
+        }
       })
     return () => { ignore = true }
   }, [load])
