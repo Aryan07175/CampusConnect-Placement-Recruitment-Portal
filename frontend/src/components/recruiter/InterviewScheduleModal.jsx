@@ -9,8 +9,8 @@ export default function InterviewScheduleModal({ appId, existingInterview, onClo
   const [error, setError] = useState(null)
   const [formData, setFormData] = useState({
     round: existingInterview?.round || 'SCREENING',
-    scheduledAt: existingInterview?.scheduledAt 
-      ? new Date(existingInterview.scheduledAt).toISOString().slice(0, 16) 
+    scheduledAt: existingInterview?.scheduledAt
+      ? existingInterview.scheduledAt.slice(0, 16)
       : '',
     durationMinutes: existingInterview?.durationMinutes || 60,
     mode: existingInterview?.mode || 'ONLINE',
@@ -19,10 +19,9 @@ export default function InterviewScheduleModal({ appId, existingInterview, onClo
   })
 
   const handleChange = (e) => {
-    // BUG-9 FIX: parseInt('', 10) returns NaN when the user clears a number
-    // input — guard with || fallback so backend never receives NaN.
+    // Keep empty string if cleared so user can retype cleanly; coerce non-empty numbers to int.
     const value = e.target.type === 'number'
-      ? (parseInt(e.target.value, 10) || 0)
+      ? (e.target.value === '' ? '' : parseInt(e.target.value, 10) || 15)
       : e.target.value
     setFormData(prev => ({ ...prev, [e.target.name]: value }))
   }
@@ -33,12 +32,16 @@ export default function InterviewScheduleModal({ appId, existingInterview, onClo
     setError(null)
     
     try {
+      // Send the datetime-local string directly (YYYY-MM-DDTHH:mm) so local time
+      // is preserved as LocalDateTime without shifting by the browser's UTC offset.
+      const scheduledAt = formData.scheduledAt.length === 16
+        ? `${formData.scheduledAt}:00`
+        : formData.scheduledAt
       const payload = {
         ...formData,
+        durationMinutes: Number(formData.durationMinutes) || 60,
         applicationId: appId,
-        // BUG-07 FIX: toISOString() appends 'Z' (UTC offset) which Spring's
-        // LocalDateTime deserializer rejects. Slice it off to get a plain datetime string.
-        scheduledAt: new Date(formData.scheduledAt).toISOString().slice(0, -1)
+        scheduledAt,
       }
       
       if (existingInterview) {
@@ -48,7 +51,11 @@ export default function InterviewScheduleModal({ appId, existingInterview, onClo
       }
       onSuccess()
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to schedule interview')
+      const data = err.response?.data
+      const firstFieldError = data && typeof data === 'object' && !data.message
+        ? Object.values(data)[0]
+        : null
+      setError(data?.message || firstFieldError || 'Failed to schedule interview')
     } finally {
       setLoading(false)
     }
