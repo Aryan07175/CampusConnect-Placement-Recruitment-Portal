@@ -32,6 +32,9 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class StudentController {
 
+    @org.springframework.beans.factory.annotation.Value("${app.upload.dir:uploads/resumes}")
+    private String uploadDir;
+
     private final StudentProfileService profileService;
     private final JobPostingService jobPostingService;
     private final ApplicationService applicationService;
@@ -69,9 +72,10 @@ public class StudentController {
         if (profile.getResumePath() == null) {
             throw new com.campusconnect.exception.ResourceNotFoundException("Resume", "userId", user.getId());
         }
-        java.nio.file.Path path = java.nio.file.Paths.get(profile.getResumePath());
-        if (!java.nio.file.Files.exists(path)) {
-            throw new com.campusconnect.exception.ResourceNotFoundException("Resume file", "path", profile.getResumePath());
+        java.nio.file.Path uploadRoot = java.nio.file.Paths.get(uploadDir).toAbsolutePath().normalize();
+        java.nio.file.Path path = java.nio.file.Paths.get(profile.getResumePath()).toAbsolutePath().normalize();
+        if (!path.startsWith(uploadRoot) || !java.nio.file.Files.exists(path)) {
+            throw new com.campusconnect.exception.ResourceNotFoundException("Resume file", "userId", user.getId());
         }
         org.springframework.core.io.Resource resource = new org.springframework.core.io.UrlResource(path.toUri());
         String filename = profile.getResumeOriginalName() != null ? profile.getResumeOriginalName() : "resume.pdf";
@@ -92,7 +96,7 @@ public class StudentController {
 
     @GetMapping("/jobs/{id}")
     public ResponseEntity<JobPosting> getJob(@PathVariable Long id) {
-        return ResponseEntity.ok(jobPostingService.getById(id));
+        return ResponseEntity.ok(jobPostingService.getActiveById(id));
     }
 
     // ── Applications ──────────────────────────────────────────────────────

@@ -22,7 +22,7 @@ public class JobPostingService {
     private final JobPostingRepository jobPostingRepository;
     private final UserRepository userRepository;
 
-    @Cacheable(value = "jobs", key = "(#keyword ?: '') + '-' + #pageable.pageNumber + '-' + #pageable.pageSize")
+    @Cacheable(value = "jobs", key = "(#keyword ?: '') + '-' + #pageable.pageNumber + '-' + #pageable.pageSize + '-' + #pageable.sort.toString()")
     public Page<JobPosting> getActiveJobs(String keyword, Pageable pageable) {
         if (keyword != null && !keyword.isBlank()) {
             return jobPostingRepository.searchActive(keyword.trim(), pageable);
@@ -37,6 +37,14 @@ public class JobPostingService {
     public JobPosting getById(Long id) {
         return jobPostingRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("JobPosting", "id", id));
+    }
+
+    public JobPosting getActiveById(Long id) {
+        JobPosting job = getById(id);
+        if (job.getStatus() != JobPosting.JobStatus.ACTIVE) {
+            throw new ResourceNotFoundException("JobPosting", "id", id);
+        }
+        return job;
     }
 
     public Page<JobPosting> getByRecruiter(Long recruiterId, Pageable pageable) {
@@ -63,7 +71,10 @@ public class JobPostingService {
                 .salaryRange(req.getSalaryRange())
                 .applicationDeadline(req.getApplicationDeadline())
                 .experienceLevel(req.getExperienceLevel())
-                .status(req.getStatus() != null ? req.getStatus() : JobPosting.JobStatus.PENDING_APPROVAL)
+                // Recruiters cannot self-approve new jobs to ACTIVE; only allow DRAFT or PENDING_APPROVAL.
+                .status(req.getStatus() == JobPosting.JobStatus.DRAFT
+                        ? JobPosting.JobStatus.DRAFT
+                        : JobPosting.JobStatus.PENDING_APPROVAL)
                 .build();
 
         return jobPostingRepository.save(job);
