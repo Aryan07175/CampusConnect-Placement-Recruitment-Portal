@@ -22,6 +22,9 @@ import java.util.Set;
 @Slf4j
 public class DataSeeder implements CommandLineRunner {
 
+    @org.springframework.beans.factory.annotation.Value("${app.admin.password:Admin@123}")
+    private String adminPassword;
+
     private final RoleRepository roleRepository;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -42,14 +45,15 @@ public class DataSeeder implements CommandLineRunner {
     }
 
     private void seedAdminUser() {
-        if (!userRepository.existsByEmail("admin@campusconnect.com")) {
+        if (!userRepository.existsByEmail("admin@campusconnect.com")
+                && !userRepository.existsByUsername("admin")) {
             Role adminRole = roleRepository.findByName(ERole.ROLE_ADMIN)
                     .orElseThrow(() -> new RuntimeException("ROLE_ADMIN not found"));
 
             User admin = User.builder()
                     .username("admin")
                     .email("admin@campusconnect.com")
-                    .password(passwordEncoder.encode("Admin@123"))
+                    .password(passwordEncoder.encode(adminPassword))
                     .firstName("Campus")
                     .lastName("Admin")
                     .enabled(true)
@@ -57,7 +61,7 @@ public class DataSeeder implements CommandLineRunner {
                     .build();
 
             userRepository.save(admin);
-            log.info("Default admin user created: admin@campusconnect.com / Admin@123");
+            log.info("Default admin user created: admin@campusconnect.com");
         }
     }
 }
