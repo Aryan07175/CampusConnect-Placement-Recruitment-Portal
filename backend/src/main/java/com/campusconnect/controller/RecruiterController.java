@@ -43,6 +43,7 @@ public class RecruiterController {
     // ── Profile ───────────────────────────────────────────────────────────
 
     @GetMapping("/profile")
+    @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public ResponseEntity<RecruiterProfile> getProfile(@AuthenticationPrincipal UserDetailsImpl user) {
         return ResponseEntity.ok(profileService.getProfile(user.getId()));
     }
@@ -128,7 +129,7 @@ public class RecruiterController {
         try {
             status = ApplicationStatus.valueOf(rawStatus.toUpperCase());
         } catch (IllegalArgumentException e) {
-            throw new BadRequestException("Invalid application status: '" + rawStatus + "'. Allowed values: APPLIED, UNDER_REVIEW, SHORTLISTED, INTERVIEW_SCHEDULED, REJECTED, OFFERED, PLACED.");
+            throw new BadRequestException("Invalid application status: '" + rawStatus + "'. Allowed values: APPLIED, UNDER_REVIEW, SHORTLISTED, OFFERED, REJECTED, PLACED.");
         }
         String notes = body != null ? body.get("notes") : null;
         // BUG-06 FIX: pass recruiterId so the service can verify ownership
