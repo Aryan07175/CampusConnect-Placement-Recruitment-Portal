@@ -38,19 +38,27 @@ public class AuthService {
 
     @Transactional
     public JwtResponse register(RegisterRequest req) {
-        if (userRepository.existsByUsername(req.getUsername())) {
-            throw new BadRequestException("Username '" + req.getUsername() + "' is already taken.");
+        String username = req.getUsername().trim();
+        String email = req.getEmail().trim().toLowerCase();
+        String firstName = req.getFirstName().trim();
+        String lastName = req.getLastName().trim();
+
+        if (username.length() < 3) {
+            throw new BadRequestException("Username must be at least 3 characters.");
         }
-        if (userRepository.existsByEmail(req.getEmail())) {
-            throw new BadRequestException("Email '" + req.getEmail() + "' is already registered.");
+        if (userRepository.existsByUsername(username)) {
+            throw new BadRequestException("Username '" + username + "' is already taken.");
+        }
+        if (userRepository.existsByEmail(email)) {
+            throw new BadRequestException("Email '" + email + "' is already registered.");
         }
 
         User user = User.builder()
-                .username(req.getUsername())
-                .email(req.getEmail())
+                .username(username)
+                .email(email)
                 .password(passwordEncoder.encode(req.getPassword()))
-                .firstName(req.getFirstName())
-                .lastName(req.getLastName())
+                .firstName(firstName)
+                .lastName(lastName)
                 .build();
 
         // Determine role — only STUDENT and RECRUITER are allowed via public registration.
@@ -58,7 +66,7 @@ public class AuthService {
         // self-assign full admin privileges via POST /api/auth/register.
         // Admin accounts are seeded at startup or created through a protected endpoint.
         Set<Role> roles = new HashSet<>();
-        ERole eRole = switch (req.getRole().toUpperCase()) {
+        ERole eRole = switch (req.getRole().trim().toUpperCase()) {
             case "RECRUITER" -> ERole.ROLE_RECRUITER;
             default          -> ERole.ROLE_STUDENT;   // ADMIN removed from public registration
         };
@@ -71,7 +79,7 @@ public class AuthService {
 
         // Auto-login after register
         Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(req.getUsername(), req.getPassword()));
+                new UsernamePasswordAuthenticationToken(username, req.getPassword()));
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
         String jwt = jwtUtils.generateJwtToken(authentication);
@@ -87,7 +95,7 @@ public class AuthService {
 
     public JwtResponse login(LoginRequest req) {
         Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(req.getUsernameOrEmail(), req.getPassword()));
+                new UsernamePasswordAuthenticationToken(req.getUsernameOrEmail().trim(), req.getPassword()));
         SecurityContextHolder.getContext().setAuthentication(authentication);
 
         String jwt = jwtUtils.generateJwtToken(authentication);

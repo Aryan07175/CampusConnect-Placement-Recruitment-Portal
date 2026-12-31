@@ -21,11 +21,11 @@ export default function RegisterPage() {
 
   const validate = () => {
     const e = {}
-    if (!form.firstName.trim())          e.firstName = 'First name is required'
-    if (!form.lastName.trim())           e.lastName  = 'Last name is required'
-    if (form.username.length < 3)        e.username  = 'Username must be at least 3 characters'
-    if (!/\S+@\S+\.\S+/.test(form.email)) e.email   = 'Enter a valid email'
-    if (form.password.length < 6)        e.password  = 'Password must be at least 6 characters'
+    if (!form.firstName.trim())                 e.firstName = 'First name is required'
+    if (!form.lastName.trim())                  e.lastName  = 'Last name is required'
+    if (form.username.trim().length < 3)        e.username  = 'Username must be at least 3 characters'
+    if (!/\S+@\S+\.\S+/.test(form.email.trim())) e.email    = 'Enter a valid email'
+    if (form.password.length < 6)               e.password  = 'Password must be at least 6 characters'
     setErrors(e)
     return Object.keys(e).length === 0
   }
@@ -34,9 +34,17 @@ export default function RegisterPage() {
     e.preventDefault()
     if (!validate()) return
     setError('')
+    setErrors({})
     setLoading(true)
     try {
-      const { data } = await authService.register(form)
+      const payload = {
+        ...form,
+        firstName: form.firstName.trim(),
+        lastName: form.lastName.trim(),
+        username: form.username.trim(),
+        email: form.email.trim(),
+      }
+      const { data } = await authService.register(payload)
       login(data, data.token)
       navigate(form.role === 'RECRUITER' ? '/recruiter' : '/student', { replace: true })
     } catch (err) {
