@@ -120,7 +120,7 @@ export default function JobListPage() {
           icon="🔍"
           title="No jobs found"
           description={search ? `No results for "${search}". Try a different keyword or clear the search.` : 'No active job postings at the moment. Check back soon.'}
-          action={search && <button onClick={() => { setSearch(''); setKeyword('') }} className="btn-secondary text-sm">Clear search</button>}
+          action={search && <button onClick={() => { setSearch(''); setKeyword(''); setPage(0) }} className="btn-secondary text-sm">Clear search</button>}
         />
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -197,7 +197,7 @@ function JobCard({ job }) {
 
       <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
         {job.applicationDeadline && (
-          <p className="text-xs text-slate-400">Due {new Date(job.applicationDeadline).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</p>
+          <p className="text-xs text-slate-400">Due {new Date(`${String(job.applicationDeadline).split('T')[0]}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</p>
         )}
         <span className="text-xs text-primary font-medium ml-auto">View details →</span>
       </div>

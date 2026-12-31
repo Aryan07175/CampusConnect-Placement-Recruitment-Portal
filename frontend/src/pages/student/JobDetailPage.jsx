@@ -52,7 +52,7 @@ export default function JobDetailPage() {
   if (!job) return null
 
   const skills = (job.requiredSkills ?? '').split(',').map(s => s.trim()).filter(Boolean)
-  const isPast = job.applicationDeadline && new Date(`${job.applicationDeadline.split('T')[0]}T23:59:59`) < new Date()
+  const isPast = job.applicationDeadline && new Date(`${String(job.applicationDeadline).split('T')[0]}T23:59:59`) < new Date()
 
   return (
     <div className="page-container max-w-4xl mx-auto">
@@ -140,7 +140,7 @@ export default function JobDetailPage() {
 
             {job.applicationDeadline && !isPast && (
               <p className="text-xs text-slate-400 text-center mt-3">
-                Apply before {new Date(job.applicationDeadline).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
+                Apply before {new Date(`${String(job.applicationDeadline).split('T')[0]}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
               </p>
             )}
           </div>

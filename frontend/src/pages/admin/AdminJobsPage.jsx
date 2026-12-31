@@ -70,7 +70,7 @@ export default function AdminJobsPage() {
                 </p>
                 {job.applicationDeadline && (
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Deadline: {new Date(job.applicationDeadline).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                    Deadline: {new Date(`${String(job.applicationDeadline).split('T')[0]}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
                   </p>
                 )}
                 {job.requiredSkills && (
