@@ -87,6 +87,14 @@ class SkillMatchServiceTest {
     }
 
     @Test
+    void computeScore_DuplicateRequiredSkillsAreDeduplicated() {
+        studentProfile.setSkills("Java");
+        jobPosting.setRequiredSkills("Java, java, React");
+        int score = skillMatchService.computeScore(studentProfile, jobPosting);
+        assertEquals(50, score);
+    }
+
+    @Test
     void getRecommendationsForStudent_Success() {
         Long studentId = 1L;
         JobPosting job2 = JobPosting.builder()

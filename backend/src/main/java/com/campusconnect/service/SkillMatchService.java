@@ -8,6 +8,7 @@ import com.campusconnect.repository.StudentProfileRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Comparator;
 import java.util.List;
@@ -28,7 +29,9 @@ public class SkillMatchService {
     private final StudentProfileRepository studentProfileRepository;
 
     public int computeScore(StudentProfile student, JobPosting job) {
-        List<String> required = job.getRequiredSkillList();
+        List<String> required = job.getRequiredSkillList().stream()
+                .distinct()
+                .collect(Collectors.toList());
         // BUG-19 FIX: if the job has no required skills it is open to everyone.
         // Returning 0 was ambiguous — it showed as "No Match" in the UI badge.
         // Return 100 to correctly signal "Everyone qualifies".
@@ -59,6 +62,7 @@ public class SkillMatchService {
      * Fetches all ACTIVE jobs, computes match score for the given student,
      * and returns them sorted by score descending.
      */
+    @Transactional(readOnly = true)
     public List<JobRecommendationDTO> getRecommendationsForStudent(Long studentUserId) {
         // BUG-03 FIX: A new student who hasn't created a profile yet should still
         // see all active jobs (with matchScore = 0) rather than getting a 404
