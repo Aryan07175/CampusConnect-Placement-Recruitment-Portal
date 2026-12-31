@@ -87,6 +87,15 @@ public class StudentProfileService {
             throw new BadRequestException("Only PDF files are allowed");
         }
 
+        // Verify PDF magic header (%PDF) to reject renamed non-PDF files.
+        byte[] header = new byte[4];
+        try (java.io.InputStream is = file.getInputStream()) {
+            int read = is.read(header);
+            if (read < 4 || header[0] != '%' || header[1] != 'P' || header[2] != 'D' || header[3] != 'F') {
+                throw new BadRequestException("Uploaded file is not a valid PDF document");
+            }
+        }
+
         Path uploadPath = Paths.get(uploadDir).toAbsolutePath().normalize();
         if (!Files.exists(uploadPath)) Files.createDirectories(uploadPath);
 
