@@ -5,7 +5,6 @@ import com.campusconnect.entity.JobPosting;
 import com.campusconnect.entity.StudentProfile;
 import com.campusconnect.repository.JobPostingRepository;
 import com.campusconnect.repository.StudentProfileRepository;
-import com.campusconnect.exception.ResourceNotFoundException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

@@ -87,7 +87,14 @@ public class AdminController {
     }
 
     @PatchMapping("/users/{id}/toggle")
-    public ResponseEntity<User> toggleUserStatus(@PathVariable Long id) {
+    public ResponseEntity<User> toggleUserStatus(
+            @org.springframework.security.core.annotation.AuthenticationPrincipal
+            com.campusconnect.security.UserDetailsImpl currentUser,
+            @PathVariable Long id) {
+        if (currentUser.getId().equals(id)) {
+            throw new com.campusconnect.exception.BadRequestException(
+                    "You cannot disable your own admin account.");
+        }
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new com.campusconnect.exception.ResourceNotFoundException("User", "id", id));
         user.setEnabled(!user.isEnabled());
@@ -104,6 +111,9 @@ public class AdminController {
         if (currentUser.getId().equals(id)) {
             throw new com.campusconnect.exception.BadRequestException(
                     "You cannot delete your own admin account.");
+        }
+        if (!userRepository.existsById(id)) {
+            throw new com.campusconnect.exception.ResourceNotFoundException("User", "id", id);
         }
         userRepository.deleteById(id);
         return ResponseEntity.noContent().build();

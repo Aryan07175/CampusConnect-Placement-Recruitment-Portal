@@ -19,6 +19,9 @@ import java.nio.file.*;
 @RequiredArgsConstructor
 public class StudentProfileService {
 
+    @org.springframework.beans.factory.annotation.Value("${app.upload.dir:uploads/resumes}")
+    private String uploadDir;
+
     private final StudentProfileRepository profileRepository;
     private final UserRepository userRepository;
 
@@ -73,16 +76,20 @@ public class StudentProfileService {
             throw new BadRequestException("File size exceeds 5MB limit");
         }
 
+        String rawOriginal = file.getOriginalFilename();
         String contentType = file.getContentType();
-        if (contentType == null || !contentType.equals("application/pdf")) {
+        boolean validContentType = contentType != null
+                && (contentType.equalsIgnoreCase("application/pdf")
+                || contentType.toLowerCase().startsWith("application/pdf;"));
+        boolean validExtension = rawOriginal != null
+                && rawOriginal.toLowerCase().endsWith(".pdf");
+        if (!validContentType || !validExtension) {
             throw new BadRequestException("Only PDF files are allowed");
         }
 
-        String uploadDir = "uploads/resumes";
         Path uploadPath = Paths.get(uploadDir).toAbsolutePath().normalize();
         if (!Files.exists(uploadPath)) Files.createDirectories(uploadPath);
 
-        String rawOriginal = file.getOriginalFilename();
         String safeName = "resume.pdf";
         if (rawOriginal != null && !rawOriginal.isBlank()) {
             safeName = Paths.get(rawOriginal).getFileName().toString().replaceAll("[^a-zA-Z0-9._-]", "_");
@@ -103,8 +110,9 @@ public class StudentProfileService {
     }
 
     private boolean isComplete(StudentProfile p) {
-        return p.getCollege() != null && p.getDegree() != null
-                && p.getBranch() != null && p.getSkills() != null
-                && !p.getSkills().isBlank();
+        return p.getCollege() != null && !p.getCollege().isBlank()
+                && p.getDegree() != null && !p.getDegree().isBlank()
+                && p.getBranch() != null && !p.getBranch().isBlank()
+                && p.getSkills() != null && !p.getSkills().isBlank();
     }
 }
