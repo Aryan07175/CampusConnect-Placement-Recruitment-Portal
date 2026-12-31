@@ -18,7 +18,10 @@ export default function StudentProfilePage() {
   useEffect(() => {
     studentService.getProfile()
       .then(r => { setProfile(r.data); setForm(r.data) })
-      .catch(() => setForm({}))
+      .catch(() => {
+        setForm({})
+        setError('Could not load your profile. Please refresh and try again.')
+      })
       .finally(() => setLoading(false))
   }, [])
 

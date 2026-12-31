@@ -21,6 +21,7 @@ export default function ApplicantsPage() {
   const [filter, setFilter]     = useState('All')
   const [expanded, setExpanded] = useState(null)   // expanded candidate id
   const [noteModal, setNoteModal] = useState(null) // { appId, notes }
+  const [noteError, setNoteError] = useState('')
   const [interviewModal, setInterviewModal] = useState(null) // appId
   const [error, setError] = useState('')
 
@@ -58,7 +59,7 @@ export default function ApplicantsPage() {
   const saveNotes = async () => {
     if (!noteModal) return
     setUpdating(noteModal.appId)
-    setError('')
+    setNoteError('')
     try {
       // BUG-02 FIX: we must pass the current status — sending null causes
       // ApplicationStatus.valueOf(null) to throw NPE on the backend (HTTP 500).
@@ -69,7 +70,7 @@ export default function ApplicantsPage() {
         ? { ...a, recruiterNotes: noteModal.notes } : a))
       setNoteModal(null)
     } catch (err) {
-      setError(err.response?.data?.message ?? 'Failed to save notes.')
+      setNoteError(err.response?.data?.message ?? 'Failed to save notes.')
     } finally { setUpdating(null) }
   }
 
@@ -135,7 +136,7 @@ export default function ApplicantsPage() {
               expanded={expanded === app.applicationId}
               onToggle={() => setExpanded(e => e === app.applicationId ? null : app.applicationId)}
               onStatusChange={updateStatus}
-              onNoteClick={() => setNoteModal({ appId: app.applicationId, notes: app.recruiterNotes ?? '' })}
+              onNoteClick={() => { setNoteError(''); setNoteModal({ appId: app.applicationId, notes: app.recruiterNotes ?? '' }) }}
               onInterviewClick={() => setInterviewModal(app.applicationId)}
               updating={updating === app.applicationId}
             />
@@ -166,12 +167,17 @@ export default function ApplicantsPage() {
           <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 space-y-4">
             <h3 className="text-h3">Recruiter Notes</h3>
             <p className="text-xs text-slate-500">These notes are for internal use. The candidate will not see them.</p>
+            {noteError && (
+              <div className="px-3 py-2 bg-rose-50 border border-rose-200 rounded-btn text-xs text-rose-700">
+                {noteError}
+              </div>
+            )}
             <textarea rows={5} className="input resize-none"
               value={noteModal.notes}
               onChange={e => setNoteModal({ ...noteModal, notes: e.target.value })}
               placeholder="Add feedback or notes about this candidate…" />
             <div className="flex gap-3 justify-end">
-              <button onClick={() => setNoteModal(null)} className="btn-ghost text-sm">Cancel</button>
+              <button onClick={() => { setNoteModal(null); setNoteError('') }} className="btn-ghost text-sm">Cancel</button>
               <button onClick={saveNotes} className="btn-primary text-sm" disabled={!!updating}>
                 {updating ? 'Saving…' : 'Save Notes'}
               </button>

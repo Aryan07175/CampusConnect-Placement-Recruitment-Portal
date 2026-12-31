@@ -12,7 +12,7 @@ export default function RecruiterProfilePage() {
   useEffect(() => {
     recruiterService.getProfile()
       .then(r => setForm(r.data))
-      .catch(() => {})
+      .catch(() => setError('Could not load your company profile. Please refresh and try again.'))
       .finally(() => setLoading(false))
   }, [])
 
@@ -25,7 +25,7 @@ export default function RecruiterProfilePage() {
       setError('Company name is required.')
       return
     }
-    setSaving(true); setError('')
+    setSaving(true); setError(''); setSaved(false)
     try {
       await recruiterService.upsertProfile(form)
       setSaved(true); setTimeout(() => setSaved(false), 3000)
