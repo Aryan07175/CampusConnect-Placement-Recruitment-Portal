@@ -17,6 +17,8 @@ import java.util.Map;
 @Slf4j
 public class AuthEntryPoint implements AuthenticationEntryPoint {
 
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+
     @Override
     public void commence(HttpServletRequest request,
                          HttpServletResponse response,
@@ -31,6 +33,6 @@ public class AuthEntryPoint implements AuthenticationEntryPoint {
         body.put("message", authException.getMessage());
         body.put("path", request.getServletPath());
 
-        new ObjectMapper().writeValue(response.getOutputStream(), body);
+        OBJECT_MAPPER.writeValue(response.getOutputStream(), body);
     }
 }

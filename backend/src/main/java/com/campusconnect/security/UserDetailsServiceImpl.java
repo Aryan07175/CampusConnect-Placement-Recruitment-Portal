@@ -20,7 +20,7 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     public UserDetails loadUserByUsername(String usernameOrEmail) throws UsernameNotFoundException {
         // Allow login by either username OR email
         User user = userRepository.findByUsername(usernameOrEmail)
-                .orElseGet(() -> userRepository.findByEmail(usernameOrEmail)
+                .orElseGet(() -> userRepository.findByEmail(usernameOrEmail.toLowerCase())
                         .orElseThrow(() -> new UsernameNotFoundException(
                                 "User not found: " + usernameOrEmail)));
         return UserDetailsImpl.build(user);
