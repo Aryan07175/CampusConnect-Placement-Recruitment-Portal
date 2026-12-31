@@ -158,9 +158,10 @@ public class RecruiterController {
             @AuthenticationPrincipal UserDetailsImpl user,
             @PathVariable Long interviewId,
             @RequestBody Map<String, String> body) {
+        String status = body != null ? body.get("status") : null;
+        String feedback = body != null ? body.get("feedback") : null;
         return ResponseEntity.ok(
-                interviewService.updateStatus(user.getId(), interviewId,
-                        body.get("status"), body.get("feedback")));
+                interviewService.updateStatus(user.getId(), interviewId, status, feedback));
     }
 
     @GetMapping("/applications/{appId}/interviews")

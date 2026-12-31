@@ -38,6 +38,7 @@ public class RecruiterProfileService {
         return profileRepository.save(profile);
     }
 
+    @Transactional(readOnly = true)
     public RecruiterProfile getProfile(Long userId) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User", "id", userId));
@@ -50,6 +51,10 @@ public class RecruiterProfileService {
 
     public List<RecruiterProfile> getPendingApprovals() {
         return profileRepository.findAllByApproved(false);
+    }
+
+    public long countPendingApprovals() {
+        return profileRepository.countByApproved(false);
     }
 
     @Transactional

@@ -69,7 +69,7 @@ public class AdminController {
         stats.put("uniqueStudentsPlacedOrOffered", uniquePlaced);
         stats.put("placementRate",     placementRate);
         stats.put("offerRate",         offerRate);
-        stats.put("pendingApprovals",  recruiterProfileService.getPendingApprovals().size());
+        stats.put("pendingApprovals",  recruiterProfileService.countPendingApprovals());
 
         // BUG-23 FIX: removed hardcoded "12.5 LPA" / "32.0 LPA" fake package stats.
         // salaryRange is a free-text field and cannot be reliably aggregated;
@@ -97,6 +97,12 @@ public class AdminController {
         }
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new com.campusconnect.exception.ResourceNotFoundException("User", "id", id));
+        boolean isAdmin = user.getRoles().stream()
+                .anyMatch(r -> r.getName() == com.campusconnect.entity.ERole.ROLE_ADMIN);
+        if (isAdmin) {
+            throw new com.campusconnect.exception.BadRequestException(
+                    "Admin accounts cannot be disabled.");
+        }
         user.setEnabled(!user.isEnabled());
         return ResponseEntity.ok(userRepository.save(user));
     }
@@ -112,10 +118,15 @@ public class AdminController {
             throw new com.campusconnect.exception.BadRequestException(
                     "You cannot delete your own admin account.");
         }
-        if (!userRepository.existsById(id)) {
-            throw new com.campusconnect.exception.ResourceNotFoundException("User", "id", id);
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new com.campusconnect.exception.ResourceNotFoundException("User", "id", id));
+        boolean isAdmin = user.getRoles().stream()
+                .anyMatch(r -> r.getName() == com.campusconnect.entity.ERole.ROLE_ADMIN);
+        if (isAdmin) {
+            throw new com.campusconnect.exception.BadRequestException(
+                    "Admin accounts cannot be deleted.");
         }
-        userRepository.deleteById(id);
+        userRepository.delete(user);
         return ResponseEntity.noContent().build();
     }
 

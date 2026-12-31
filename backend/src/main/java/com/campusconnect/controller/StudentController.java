@@ -113,7 +113,7 @@ public class StudentController {
     @GetMapping("/applications")
     public ResponseEntity<Page<Application>> myApplications(
             @AuthenticationPrincipal UserDetailsImpl user,
-            @PageableDefault(size = 10) Pageable pageable) {
+            @PageableDefault(size = 10, sort = "appliedAt", direction = org.springframework.data.domain.Sort.Direction.DESC) Pageable pageable) {
         return ResponseEntity.ok(applicationService.getStudentApplications(user.getId(), pageable));
     }
 

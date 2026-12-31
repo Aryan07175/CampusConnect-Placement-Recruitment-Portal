@@ -12,4 +12,5 @@ public interface RecruiterProfileRepository extends JpaRepository<RecruiterProfi
     Optional<RecruiterProfile> findByUserId(Long userId);
     boolean existsByUserId(Long userId);
     List<RecruiterProfile> findAllByApproved(boolean approved);
+    long countByApproved(boolean approved);
 }
